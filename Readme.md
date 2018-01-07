@@ -8,9 +8,10 @@ The example above uses distance as a metric, and this is probably the most obvio
 
 Any distance metric `d()` can be defined, so long as it satisfies the following:
 1. `d(x, y) > 0` whenever x and y are different. Also called "positivity". If `x = y`, then it must be that `d(x, y) = 0` since they are the same.
-2. `d(x, y) = d(y, x)`. Also called "symmetry". This sounds silly, but it can really screw stuff up.
+2. `d(x, y) = d(y, x)`. Also called "symmetry". This sounds silly, but it can really screw stuff up if your metric doesn't have symmetry.
 3. `d(x, y) + d(y, x) >= d(x, z)`. This is the "Triangle Inequality" and is the most important property that the metric must adhere to, since it is fundamental to how the M-Tree functions. If you don't know what the Triangle Inequality is, then you should spend some time researching it before defining your own metric.
 
+To save you some trouble, the example distance metrics mentioned here (Pythagorean Theorem and Haversine formula) posses these three properties. They're safe to use.
 
 # Using the M-Tree
 Once you've created instance of an M-Tree (as shown below), there are only 3 things you can do with it:
@@ -29,15 +30,17 @@ The single parameter in the constructor is the distance metric that the tree is 
 
 `MTree<T> tree = new MTree<T>(Func<T, T, double> distanceMetric, int maxNodeSize);`
 
-This constructor adds a parameter for how large the internal nodes within the M-Tree are allowed to get before splitting. Changing this value can have varying impact on the performance of the M-Tree as the size of your data set increases. The impact can be seen in both adding elements to the tree and searching the tree, but the impact can vary depending on your metric. The single-parameter constructor above uses a maxNodeSize of 25, and has shown to provide the best trade-off in terms of adding and searching with data sets of ~5,000,000.
+This constructor adds a parameter for how large the internal nodes within the M-Tree are allowed to get before splitting. Changing this value can have varying impact on the performance of the M-Tree as the size of your data set increases. The impact can be seen in both adding elements to the tree and searching the tree, but the impact can vary depending on your metric. If you don't provide this parameter, then the tree will have a maxNodeSize of 25. 25 has shown to provide the best trade-off in terms of adding and searching with data sets of ~5,000,000.
 
-The test solution in this repo has a class of "tests" (there's no way to fail them) that let you tinker with finding the best maxNodeSize for your situtaion. It will write to the standard output how long it takes (in clock ticks) to perform adding and searching of elements.
+The test solution in this repo has a class of "performance tests" (there's no way to fail them) that let you tinker with finding the best maxNodeSize for your situation. It will write to the standard output how long it takes (in clock ticks) to perform adding and searching of elements.
+
 
 I have also provided two sample classes that can be easily used with the M-Tree.
 
-`CartesianPoint`: represents an (x,y) point on a flat plane. Has a static Func `PythagoreanTheorem `that defines the distance between two points. You can use it with the M-Tree like this:
+`CartesianPoint`: represents an (x,y) point on a flat plane. It has a static Func `PythagoreanTheorem `that defines the distance between two points. You can use it with the M-Tree like this:
 
 `MTree<CartesianPoint> tree = new MTree<CartesianPoint>(CartesianPoint.PythagoreanTheorem);`
+
 
 `GeographicPoint`: represents a point on the earth using Latitude and Longitude. Has a static Func `HaversineFormula`that defines the distance between two locations on the earth. You can use it with the M-Tree like this:
 
@@ -65,11 +68,11 @@ The method returns a `PriorityQueue<T>` containing the k items closest to the it
 # The Priority Queue
 The `PriorityQueue<T>` used in the M-Tree is one I made specifically for use here. It's internals use a linked list structure. It has most of your typical priority queue functionality with a few added features that are only really useful to the M-Tree. This priority queue implementation is not intended to be used in other contexts, so you probably shouldn't try. You won't be happy.
 
-Below are the primary ways for you to use the this priority queue when the M-Tree gives you one after a k-nearest neighbor search.
+Below are the primary ways for you to use this priority queue when the M-Tree gives you one after a k-nearest neighbor search.
 ### Dequeue()
 Returns a `KeyValuePair<double, T>` for the item at the top of the queue. When `Dequeue()` is called, the item at the top of the queue is removed from the queue and returned to the user. The `Key` is the distance of the returned item from the item provided in the search. The `Value` is the returned item.
 
-If you ever get a negative distance (the key is negative) then your distance metric is bad. You should never get a negative distance.
+If you ever get a negative distance (i.e. - the key is negative) then your distance metric is bad. You should never get a negative distance.
 ### HasNext
 A bool indicating if there is another item in the queue. Will return false when the queue is empty.
 ### IsEmpty
@@ -79,4 +82,8 @@ Returns a `KeyValuePair<double, T>` of the item at the top (or front) of the que
 ### Last()
 Returns a `KeyValuePair<double, T>` of the item at the bottom (or back) of the queue, _but does not remove it from the queue_.
 ### ToList()
-Returns a `List<T>` of the items contained in the queue, while still preserving the queue. Meaning, calling `ToList()` will keep the queue intact. The items returned in the list are in the same order as in the queue. The list is of the items themselves, not the KeyValuePairs that you would get if you were to call `Dequeue()`.
+Returns a `List<T>` of the items contained in the queue, while still preserving the queue. Meaning, calling `ToList()` will not remove any items from the queue. The items returned in the list are in the same order as in the queue. The list is of the items themselves, not the KeyValuePairs that you would get if you were to call `Dequeue()`, `First()`, or `Last()`.
+
+# Development Status
+For all intents and purposes, this implementation is M-Tree is done. There isn't any active development going on other than minor formatting changes made here and there.
+Feel free to contact me with questions.
